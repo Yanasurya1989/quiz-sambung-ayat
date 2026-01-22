@@ -28,16 +28,6 @@
             white-space: normal;
         }
 
-        /* .tajweed {
-            cursor: pointer;
-            padding: 0 2px;
-        } */
-
-        .tajweed:hover {
-            background: rgba(255, 193, 7, 0.25);
-            border-radius: 4px;
-        }
-
         .tajweed {
             cursor: pointer;
             padding: 2px 4px;
@@ -45,7 +35,6 @@
             transition: 0.2s;
         }
 
-        /* Contoh rule */
         .tajweed.ikhfa {
             background: rgba(255, 193, 7, 0.25);
         }
@@ -65,6 +54,30 @@
         .tajweed:hover {
             box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.15);
         }
+
+        footer {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            background: #f8fafc;
+            border-top: 1px solid #e5e7eb;
+            padding: 10px 0;
+            text-align: center;
+            font-size: 13px;
+            color: #94a3b8;
+            z-index: 999;
+        }
+
+        footer a {
+            color: #0d6efd;
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        footer a:hover {
+            text-decoration: underline;
+        }
     </style>
 </head>
 
@@ -75,32 +88,18 @@
         $ayat = str_pad($soal->ayat_number, 3, '0', STR_PAD_LEFT);
     @endphp
 
-    <!-- AUDIO UTAMA -->
+    <!-- AUDIO -->
     <audio id="audioIntro" src="/audio/pembuka.mp3" preload="auto"></audio>
     <audio id="audioAyat" src="/audio/{{ $surah }}/{{ $ayat }}.mp3" preload="auto"></audio>
 
     <div class="container py-5" style="max-width: 720px">
 
-        <!-- PROGRESS -->
-        {{-- @php
-            $progress = (session('current') / session('total')) * 100;
-        @endphp --}}
-
-        {{-- @php
-            $progress = ((session('current') + 1) / 10) * 100;
-        @endphp --}}
-
         @php
             $progress = ((session('current') + 1) / 10) * 100;
         @endphp
 
+        <!-- PROGRESS -->
         <div class="mb-4">
-            {{-- <div class="progress" style="height: 14px">
-                <div class="progress-bar progress-bar-striped progress-bar-animated"
-                    style="width: {{ $progress }}%">
-                </div>
-            </div> --}}
-
             <div class="progress" style="height:14px">
                 <div class="progress-bar progress-bar-striped progress-bar-animated"
                     style="width: {{ $progress }}%">
@@ -110,14 +109,6 @@
             <small class="text-muted">
                 Soal {{ session('current') + 1 }} / 10 • Skor: {{ session('score') }}
             </small>
-            {{-- <small class="text-muted"> --}}
-            {{-- Soal {{ session('current') + 1 }} / {{ session('total') }}
-                • Skor: {{ session('score') }} --}}
-
-            {{-- Soal {{ session('current') + 1 }} / 10
-                • Skor: {{ session('score') }}
-
-            </small> --}}
         </div>
 
         <!-- CARD -->
@@ -126,7 +117,7 @@
 
                 <h4 class="text-center mb-4 fw-bold">Lanjut Ayat</h4>
 
-                <!-- AYAT + TAJWID -->
+                <!-- AYAT -->
                 <div class="ayat mb-4">
                     {!! renderAyatWithTajweed($soal->text_ar, $tajweedData["verse_{$soal->ayat_number}"] ?? [], $surah, $ayat) !!}
                 </div>
@@ -149,6 +140,15 @@
             </div>
         </div>
 
+        <!-- FOOTER -->
+        <footer>
+            © {{ date('Y') }} Developed by
+            <a href="https://www.instagram.com/yana_surya1989_/" target="_blank" rel="noopener">
+                Yana
+            </a>
+        </footer>
+
+
     </div>
 
     <!-- SCRIPT -->
@@ -162,7 +162,7 @@
             intro.play().then(() => {
                 intro.onended = () => ayat.play();
             }).catch(() => {
-                // autoplay blocked → user interaction required
+                // autoplay diblokir browser
             });
 
             // KLIK TAJWID → AUDIO TAJWID
