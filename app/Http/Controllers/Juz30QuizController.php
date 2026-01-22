@@ -2,64 +2,107 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\QuranJuz30;
 use Illuminate\Http\Request;
+use App\Models\QuranJuz30;
+use Illuminate\Support\Facades\Storage;
 
 class Juz30QuizController extends Controller
 {
-    public function index(Request $request)
+    public function index()
     {
-        session()->put('total', 10);
-        session()->put('current', session('current', 0));
-        session()->put('score', session('score', 0));
+        // INIT QUIZ
+        if (!session()->has('quiz_order')) {
+            $quizOrder = QuranJuz30::orderBy('surah_number')
+                ->orderBy('ayat_number')
+                ->get()
+                ->pluck('id')
+                ->shuffle()
+                ->take(10)
+                ->values()
+                ->toArray();
 
-        if (session('current') >= session('total')) {
-            return redirect('/juz30/result-final');
+            session([
+                'quiz_order' => $quizOrder,
+                'current' => 0,
+                'score' => 0,
+                'total' => 10
+            ]);
         }
 
-        $question = QuranJuz30::where('ayat_number', '>', 1)
-            ->inRandomOrder()
+        $current = session('current');
+
+        // JIKA SUDAH 10 SOAL → REKAP
+        if ($current >= 10) {
+            return redirect('/juz30/rekap');
+        }
+
+        $quizOrder = session('quiz_order');
+
+        $soal = QuranJuz30::findOrFail($quizOrder[$current]);
+
+        // JAWABAN BENAR = AYAT SELANJUTNYA
+        $jawabanBenar = QuranJuz30::where('surah_number', $soal->surah_number)
+            ->where('ayat_number', $soal->ayat_number + 1)
             ->first();
 
-        $correct = QuranJuz30::where('surah_number', $question->surah_number)
-            ->where('ayat_number', $question->ayat_number + 1)
-            ->first();
+        if (!$jawabanBenar) {
+            $jawabanBenar = QuranJuz30::where('id', '!=', $soal->id)
+                ->inRandomOrder()
+                ->first();
+        }
 
-        $options = QuranJuz30::where('id', '!=', $correct->id)
+        // JAWABAN SALAH
+        $jawabanSalah = QuranJuz30::where('id', '!=', $jawabanBenar->id)
             ->inRandomOrder()
             ->limit(3)
             ->get();
 
-        $options->push($correct);
-        $options = $options->shuffle();
+        $options = $jawabanSalah->push($jawabanBenar)->shuffle();
 
         return view('juz30.quiz', compact(
-            'question',
-            'options'
+            'soal',
+            'options',
+            'jawabanBenar'
         ));
     }
 
     public function check(Request $request)
     {
-        $question = QuranJuz30::findOrFail($request->question_id);
+        $jawabanUser  = QuranJuz30::findOrFail($request->answer_id);
+        $jawabanBenar = QuranJuz30::findOrFail($request->correct_id);
 
-        $correct = QuranJuz30::where('surah_number', $question->surah_number)
-            ->where('ayat_number', $question->ayat_number + 1)
-            ->first();
-
-        $isCorrect = $request->answer_id == $correct->id;
-
-        session()->increment('current');
+        $isCorrect = $jawabanUser->id === $jawabanBenar->id;
 
         if ($isCorrect) {
-            session()->increment('score', 10);
+            session(['score' => session('score') + 1]);
         }
 
-        return view('juz30.result', [
-            'question' => $question,
-            'correct' => $correct,
-            'userAnswer' => QuranJuz30::find($request->answer_id),
-            'isCorrect' => $isCorrect
+        $quizOrder = session('quiz_order');
+        $current   = session('current');
+
+        $soal = QuranJuz30::find($quizOrder[$current]);
+
+        session(['current' => $current + 1]);
+
+        return view('juz30.result', compact(
+            'soal',
+            'jawabanUser',
+            'jawabanBenar',
+            'isCorrect'
+        ));
+    }
+
+    public function rekap()
+    {
+        return view('juz30.rekap', [
+            'score' => session('score'),
+            'total' => session('total')
         ]);
+    }
+
+    public function restart()
+    {
+        session()->forget(['quiz_order', 'current', 'score', 'total']);
+        return redirect('/juz30');
     }
 }
